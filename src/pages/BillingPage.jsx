@@ -11,6 +11,10 @@ import {
   Printer,
   Eye,
   RotateCcw,
+  Sparkles,
+  Upload,
+  X,
+  Loader2,
 } from 'lucide-react';
 import {
   calculateTotals,
@@ -19,6 +23,11 @@ import {
   formatDateTime,
 } from '../utils/billing';
 import { useStore } from '../context/useStore';
+import {
+  fileToGeminiPart,
+  parseQuickBillWithGemini,
+  resolveGeminiConfig,
+} from '../utils/gemini';
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Other'];
 
@@ -42,8 +51,17 @@ export default function BillingPage({ onViewInvoice }) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [lastCompletedInvoiceId, setLastCompletedInvoiceId] = useState(null);
 
+  // AI Quick Bill state
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiFile, setAiFile] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiFeedback, setAiFeedback] = useState(null);
+  const aiFileInputRef = useRef(null);
+
   const searchRef = useRef(null);
   const barcodeRef = useRef(null);
+  const geminiConfig = resolveGeminiConfig(settings);
 
   const categories = useMemo(() => {
     const set = new Set(products.map((p) => p.category || 'General'));
@@ -243,6 +261,115 @@ export default function BillingPage({ onViewInvoice }) {
     }
   };
 
+  const handleAiQuickBill = async (e) => {
+    e.preventDefault();
+    if (!aiPrompt.trim() && !aiFile) {
+      showToast('Enter an order description or attach an order image/PDF.', 'error');
+      return;
+    }
+    if (!geminiConfig.isConfigured) {
+      setAiFeedback({
+        type: 'error',
+        message: 'Gemini API key is not configured. Open Settings -> Gemini AI to add your key.',
+      });
+      return;
+    }
+
+    setAiLoading(true);
+    setAiFeedback(null);
+    try {
+      const filePart = aiFile ? await fileToGeminiPart(aiFile) : null;
+      const result = await parseQuickBillWithGemini({
+        apiKey: geminiConfig.apiKey,
+        model: geminiConfig.model,
+        promptText: aiPrompt.trim(),
+        filePart,
+        products,
+      });
+
+      const warnings = [];
+      let addedCount = 0;
+
+      setCart((prev) => {
+        const next = [...prev];
+        for (const entry of result.items || []) {
+          const prod = products.find((p) => p.id === entry.productId);
+          if (!prod) continue;
+          const reqQty = Math.max(1, Math.floor(Number(entry.quantity) || 1));
+          const existingIdx = next.findIndex((c) => c.productId === prod.id);
+          const currentQty = existingIdx >= 0 ? next[existingIdx].quantity : 0;
+
+          let finalQty = currentQty + reqQty;
+          if (!settings.allowZeroStockSale && finalQty > prod.stockQuantity) {
+            finalQty = Math.max(currentQty, Math.floor(prod.stockQuantity));
+            warnings.push(
+              `Capped "${prod.name}" at available stock (${prod.stockQuantity}).`
+            );
+          }
+          const delta = finalQty - currentQty;
+          if (delta <= 0) {
+            if (!settings.allowZeroStockSale) {
+              warnings.push(`"${prod.name}" is out of stock.`);
+            }
+            continue;
+          }
+
+          addedCount += delta;
+          if (existingIdx >= 0) {
+            next[existingIdx] = { ...next[existingIdx], quantity: finalQty };
+          } else {
+            next.push({
+              productId: prod.id,
+              name: prod.name,
+              category: prod.category,
+              barcode: prod.barcode,
+              sellingPrice: prod.sellingPrice,
+              purchasePrice: prod.purchasePrice,
+              maxStock: prod.stockQuantity,
+              quantity: finalQty,
+            });
+          }
+        }
+        return next;
+      });
+
+      if (result.customerName && !customerName.trim()) {
+        setCustomerName(result.customerName.trim());
+      }
+      if (result.customerPhone && !customerPhone.trim()) {
+        setCustomerPhone(result.customerPhone.trim());
+      }
+      if (Number(result.discountValue) > 0) {
+        const dType = result.discountType === 'percent' ? 'percent' : 'amount';
+        setDiscountType(dType);
+        setDiscountInput(String(result.discountValue));
+        setAppliedDiscount({ type: dType, value: Number(result.discountValue) });
+      }
+
+      const unmatched = result.unmatchedItems || [];
+      if (warnings.length > 0 || unmatched.length > 0 || addedCount === 0) {
+        setAiFeedback({
+          type: addedCount > 0 ? 'warning' : 'error',
+          message: result.summary || 'Processed order.',
+          unmatched,
+          warnings,
+        });
+        if (addedCount > 0) {
+          showToast(`Added ${addedCount} unit(s) to cart with notes.`, 'info');
+        }
+      } else {
+        showToast(result.summary || `Added ${addedCount} unit(s) to cart via Gemini AI.`);
+        setAiModalOpen(false);
+        setAiPrompt('');
+        setAiFile(null);
+      }
+    } catch (err) {
+      setAiFeedback({ type: 'error', message: err.message });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const recentBills = invoices.slice(0, 5);
 
   return (
@@ -255,6 +382,17 @@ export default function BillingPage({ onViewInvoice }) {
           </p>
         </div>
         <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setAiFeedback(null);
+              setAiModalOpen(true);
+            }}
+          >
+            <Sparkles size={16} color="var(--primary)" />
+            AI Quick Bill
+          </button>
           <button type="button" className="btn btn-outline" onClick={() => barcodeRef.current?.focus()}>
             <Barcode size={16} />
             Scan Barcode
@@ -758,6 +896,142 @@ export default function BillingPage({ onViewInvoice }) {
           </div>
         </div>
       </div>
+
+      {aiModalOpen && (
+        <div className="modal-backdrop" onClick={() => !aiLoading && setAiModalOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Sparkles size={18} color="var(--primary)" />
+                AI Quick Bill (Gemini)
+              </h3>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => !aiLoading && setAiModalOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleAiQuickBill}>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  Paste a WhatsApp/text order or upload a handwritten slip photo. Gemini will match
+                  items against your live catalog and fill the POS cart automatically.
+                </div>
+
+                {!geminiConfig.isConfigured && (
+                  <div className="alert-banner warning">
+                    Add your Gemini API key in <strong>Settings &rarr; Gemini AI</strong> to enable
+                    AI Quick Bill.
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label">Customer Order / Message</label>
+                  <textarea
+                    rows={3}
+                    className="textarea"
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    placeholder="e.g. 20 A4 B&W printout, 2 spiral binding, 3 blue gel pen for Ramesh 9876543210, 10% discount"
+                    disabled={aiLoading}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Or Attach Handwritten List / Slip (Image or PDF)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => aiFileInputRef.current?.click()}
+                      disabled={aiLoading}
+                    >
+                      <Upload size={14} />
+                      {aiFile ? 'Change File' : 'Upload Image / PDF'}
+                    </button>
+                    {aiFile && (
+                      <span className="badge badge-blue" style={{ gap: 6 }}>
+                        {aiFile.name}
+                        <button
+                          type="button"
+                          onClick={() => setAiFile(null)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'inherit',
+                            cursor: 'pointer',
+                            padding: 0,
+                            display: 'inline-flex',
+                          }}
+                          aria-label="Remove file"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    )}
+                    <input
+                      ref={aiFileInputRef}
+                      type="file"
+                      accept="image/*,application/pdf,.pdf"
+                      style={{ display: 'none' }}
+                      onChange={(e) => setAiFile(e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+
+                {aiFeedback && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      fontSize: 13,
+                      background:
+                        aiFeedback.type === 'error'
+                          ? 'var(--danger-soft)'
+                          : 'var(--warning-soft)',
+                      color: aiFeedback.type === 'error' ? '#991b1b' : '#92400e',
+                      border: `1px solid ${
+                        aiFeedback.type === 'error' ? '#fecaca' : '#fde68a'
+                      }`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ fontWeight: 700 }}>{aiFeedback.message}</div>
+                    {aiFeedback.warnings?.map((w, idx) => (
+                      <div key={idx}>• {w}</div>
+                    ))}
+                    {aiFeedback.unmatched?.length > 0 && (
+                      <div>
+                        • Not found in catalog: {aiFeedback.unmatched.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setAiModalOpen(false)}
+                  disabled={aiLoading}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={aiLoading}>
+                  {aiLoading ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
+                  {aiLoading ? 'Parsing Order...' : 'Fill Cart with AI'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

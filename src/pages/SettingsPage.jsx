@@ -1,13 +1,16 @@
 import { useState, useRef } from 'react';
-import { Save, Download, Upload, Trash2, RotateCcw, Store } from 'lucide-react';
+import { Save, Download, Upload, Trash2, RotateCcw, Store, Sparkles, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../context/useStore';
+import { GEMINI_MODELS, resolveGeminiConfig } from '../utils/gemini';
 
 export default function SettingsPage() {
   const { settings, updateSettings, exportBackup, importBackup, resetAllData, requestConfirm } =
     useStore();
 
   const [form, setForm] = useState({ ...settings });
+  const [showApiKey, setShowApiKey] = useState(false);
   const fileInputRef = useRef(null);
+  const geminiConfig = resolveGeminiConfig(form);
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -225,6 +228,82 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <div className="card-header">
+          <h3 className="card-title">
+            <Sparkles size={17} color="var(--primary)" />
+            Gemini AI Integration
+          </h3>
+          <span className={`badge ${geminiConfig.isConfigured ? 'badge-success' : 'badge-warning'}`}>
+            {geminiConfig.isConfigured
+              ? geminiConfig.source === 'env'
+                ? 'Configured via .env (VITE_GEMINI_API_KEY)'
+                : 'API Key Saved'
+              : 'Not Configured'}
+          </span>
+        </div>
+        <form onSubmit={handleSave}>
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+              Power <strong>AI Quick Bill</strong> (Sales), <strong>Supplier Bill Scanner</strong> (Purchase),
+              and the <strong>AI Business Copilot</strong> using the official <code>@google/genai</code> SDK.
+              Your API key is stored locally in this browser&apos;s <code>localStorage</code> (or set{' '}
+              <code>VITE_GEMINI_API_KEY</code> in <code>.env.local</code> for development).
+            </div>
+
+            <div className="form-grid">
+              <div className="form-group">
+                <label className="form-label">Gemini API Key</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type={showApiKey ? 'text' : 'password'}
+                    className="input"
+                    value={form.geminiApiKey || ''}
+                    onChange={(e) => setForm({ ...form, geminiApiKey: e.target.value })}
+                    placeholder="AIza..."
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => setShowApiKey((v) => !v)}
+                    aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+                    title={showApiKey ? 'Hide API key' : 'Show API key'}
+                  >
+                    {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Gemini Model</label>
+                <select
+                  className="select"
+                  value={form.geminiModel || 'gemini-4-hydrogen'}
+                  onChange={(e) => setForm({ ...form, geminiModel: e.target.value })}
+                >
+                  {GEMINI_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} ({m.id})
+                    </option>
+                  ))}
+                </select>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  {GEMINI_MODELS.find((m) => m.id === (form.geminiModel || 'gemini-4-hydrogen'))?.description}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">
+                <Save size={15} />
+                Save AI Settings
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   );

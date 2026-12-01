@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   PlusCircle,
+  Sparkles,
 } from 'lucide-react';
 import { useStore } from '../context/useStore';
 
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { id: 'purchase', label: 'Purchase', icon: ShoppingBag },
   { id: 'stock', label: 'Stock', icon: Boxes },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'assistant', label: 'AI Copilot', icon: Sparkles },
 ];
 
 export default function Layout({ activeTab, onNavigate, children }) {

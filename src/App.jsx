@@ -10,6 +10,7 @@ import ProductsPage from './pages/ProductsPage';
 import PurchasePage from './pages/PurchasePage';
 import StockPage from './pages/StockPage';
 import ReportsPage from './pages/ReportsPage';
+import AssistantPage from './pages/AssistantPage';
 import SettingsPage from './pages/SettingsPage';
 
 function AppShell() {
@@ -30,6 +31,8 @@ function AppShell() {
         return <StockPage />;
       case 'reports':
         return <ReportsPage onViewInvoice={setActiveInvoiceId} />;
+      case 'assistant':
+        return <AssistantPage onNavigate={setActiveTab} />;
       case 'settings':
         return <SettingsPage />;
       default:

@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS = {
   currencySymbol: '₹',
   footerNote: 'Thank you for visiting Vihashini Online Center!',
   allowZeroStockSale: false,
+  geminiApiKey: '',
+  geminiModel: 'gemini-4-hydrogen',
 };
 
 export const DEFAULT_PRODUCTS = [
