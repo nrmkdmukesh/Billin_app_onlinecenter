@@ -1,4 +1,4 @@
-// Reusable localStorage persistence layer for Vihashini Online Center
+// Reusable localStorage persistence layer for MP Online Center
 
 export const STORAGE_KEYS = {
   PRODUCTS: 'voc_products',
@@ -12,13 +12,13 @@ export const STORAGE_KEYS = {
 };
 
 export const DEFAULT_SETTINGS = {
-  shopName: 'Vihashini Online Center',
+  shopName: 'MP Online Center',
   tagline: 'Online Services, Xerox, Printouts & Stationery',
   phone: '+91 98765 43210',
   address: 'Main Road, Market Complex',
   invoicePrefix: 'VOC',
   currencySymbol: '₹',
-  footerNote: 'Thank you for visiting Vihashini Online Center!',
+  footerNote: 'Thank you for visiting MP Online Center!',
   allowZeroStockSale: false,
   geminiApiKey: '',
   geminiModel: 'gemini-4-hydrogen',
@@ -205,6 +205,24 @@ export function initializeStorage() {
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
   }
 
+  const rawSettings = loadData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  const migratedSettings = {
+    ...DEFAULT_SETTINGS,
+    ...rawSettings,
+    ...(rawSettings?.shopName === 'Vihashini Online Center'
+      ? { shopName: DEFAULT_SETTINGS.shopName }
+      : {}),
+    ...(rawSettings?.footerNote === 'Thank you for visiting Vihashini Online Center!'
+      ? { footerNote: DEFAULT_SETTINGS.footerNote }
+      : {}),
+  };
+  if (
+    rawSettings?.shopName === 'Vihashini Online Center' ||
+    rawSettings?.footerNote === 'Thank you for visiting Vihashini Online Center!'
+  ) {
+    saveData(STORAGE_KEYS.SETTINGS, migratedSettings);
+  }
+
   return {
     products: loadData(STORAGE_KEYS.PRODUCTS, []),
     purchases: loadData(STORAGE_KEYS.PURCHASES, []),
@@ -212,7 +230,7 @@ export function initializeStorage() {
     stockMovements: loadData(STORAGE_KEYS.STOCK_MOVEMENTS, []),
     payments: loadData(STORAGE_KEYS.PAYMENTS, []),
     expenses: loadData(STORAGE_KEYS.EXPENSES, []),
-    settings: { ...DEFAULT_SETTINGS, ...loadData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS) },
+    settings: migratedSettings,
   };
 }
 
@@ -221,7 +239,7 @@ export function initializeStorage() {
  */
 export function exportAllData() {
   return {
-    app: 'Vihashini Online Center',
+    app: 'MP Online Center',
     version: '1.0',
     exportedAt: new Date().toISOString(),
     data: {

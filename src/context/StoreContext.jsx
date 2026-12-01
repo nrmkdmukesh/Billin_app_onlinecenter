@@ -571,7 +571,7 @@ export function StoreProvider({ children }) {
     const a = document.createElement('a');
     const stamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `vihashini-online-center-backup-${stamp}.json`;
+    a.download = `mp-online-center-backup-${stamp}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

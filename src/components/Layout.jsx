@@ -68,10 +68,10 @@ export default function Layout({ activeTab, onNavigate, children }) {
           </button>
           <div className="brand-mark">
             <div className="brand-icon" aria-hidden="true">
-              V
+              MP
             </div>
             <div style={{ minWidth: 0 }}>
-              <h1 className="brand-title">{settings.shopName || 'Vihashini Online Center'}</h1>
+              <h1 className="brand-title">{settings.shopName || 'MP Online Center'}</h1>
               <p className="brand-subtitle">{settings.tagline || 'Billing & Inventory'}</p>
             </div>
           </div>

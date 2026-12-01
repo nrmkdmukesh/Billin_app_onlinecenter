@@ -49,7 +49,7 @@ export default function InvoiceModal({ invoiceId, onClose }) {
           <div id="printable-invoice" className="invoice-sheet">
             <div className="invoice-top">
               <div>
-                <h2 className="invoice-shop-name">{settings.shopName || 'Vihashini Online Center'}</h2>
+                <h2 className="invoice-shop-name">{settings.shopName || 'MP Online Center'}</h2>
                 <div style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>
                   {settings.tagline}
                 </div>
@@ -167,7 +167,7 @@ export default function InvoiceModal({ invoiceId, onClose }) {
                 color: '#475569',
               }}
             >
-              {settings.footerNote || 'Thank you for visiting Vihashini Online Center!'}
+              {settings.footerNote || 'Thank you for visiting MP Online Center!'}
             </div>
           </div>
 

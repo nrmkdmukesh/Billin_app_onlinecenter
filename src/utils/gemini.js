@@ -319,7 +319,7 @@ export function buildStoreSnapshot({ products, invoices, purchases, expenses, se
     .slice(0, 10);
 
   return {
-    shopName: settings?.shopName || 'Vihashini Online Center',
+    shopName: settings?.shopName || 'MP Online Center',
     currencySymbol: sym,
     todayDate: today,
     counts: {

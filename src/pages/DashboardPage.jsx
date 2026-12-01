@@ -33,7 +33,7 @@ export default function DashboardPage({ onNavigate, onViewInvoice }) {
         <div>
           <h2 className="page-title">Dashboard</h2>
           <p className="page-subtitle">
-            Today&apos;s snapshot for {settings.shopName || 'Vihashini Online Center'}
+            Today&apos;s snapshot for {settings.shopName || 'MP Online Center'}
           </p>
         </div>
         <div className="page-actions">
