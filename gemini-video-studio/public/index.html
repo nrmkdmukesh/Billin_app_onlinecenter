@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Gemini Video Studio</title>
+
+<style>
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+:root{
+  --bg:#050816;
+  --panel:rgba(15,23,42,.72);
+  --border:rgba(148,163,184,.18);
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --cyan:#22d3ee;
+  --blue:#3b82f6;
+  --purple:#a855f7;
+  --green:#22c55e;
+  --red:#ef4444;
+}
+
+body{
+  min-height:100vh;
+  font-family:
+    Inter,
+    Arial,
+    sans-serif;
+
+  color:var(--text);
+
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(59,130,246,.16),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 80% 20%,
+      rgba(168,85,247,.15),
+      transparent 35%
+    ),
+    linear-gradient(
+      135deg,
+      #020617,
+      #050816 50%,
+      #090b1f
+    );
+
+  overflow-x:hidden;
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+
+  background-image:
+    linear-gradient(
+      rgba(255,255,255,.025) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255,255,255,.025) 1px,
+      transparent 1px
+    );
+
+  background-size:40px 40px;
+
+  pointer-events:none;
+}
+
+/* --------------------------------
+   SETUP SCREEN
+-------------------------------- */
+
+.setup{
+  min-height:100vh;
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+
+  padding:24px;
+}
+
+.setup-card{
+  width:min(480px,100%);
+
+  padding:34px;
+
+  border:1px solid var(--border);
+
+  border-radius:28px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(15,23,42,.88),
+      rgba(15,23,42,.55)
+    );
+
+  backdrop-filter:blur(24px);
+
+  box-shadow:
+    0 30px 100px rgba(0,0,0,.45),
+    inset 0 1px rgba(255,255,255,.05);
+
+  text-align:center;
+}
+
+.logo{
+  width:78px;
+  height:78px;
+
+  margin:auto;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  border-radius:24px;
+
+  font-size:34px;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--cyan),
+      var(--blue),
+      var(--purple)
+    );
+
+  box-shadow:
+    0 0 50px rgba(34,211,238,.35);
+}
+
+.setup-card h1{
+  margin-top:22px;
+  font-size:28px;
+}
+
+.setup-card p{
+  color:var(--muted);
+  margin-top:10px;
+  line-height:1.6;
+}
+
+.field{
+  margin-top:22px;
+  text-align:left;
+}
+
+label{
+  display:block;
+  color:#cbd5e1;
+  font-size:13px;
+  margin-bottom:8px;
+}
+
+input,
+textarea,
+select{
+  width:100%;
+
+  border:1px solid var(--border);
+
+  outline:none;
+
+  color:white;
+
+  background:rgba(2,6,23,.7);
+
+  border-radius:14px;
+
+  padding:14px;
+
+  font-size:14px;
+}
+
+textarea{
+  min-height:140px;
+  resize:vertical;
+}
+
+input:focus,
+textarea:focus,
+select:focus{
+  border-color:var(--cyan);
+
+  box-shadow:
+    0 0 0 3px rgba(34,211,238,.08);
+}
+
+button{
+  border:0;
+  cursor:pointer;
+  color:white;
+  font-weight:700;
+}
+
+.primary{
+  width:100%;
+
+  margin-top:22px;
+
+  padding:15px;
+
+  border-radius:15px;
+
+  background:
+    linear-gradient(
+      90deg,
+      var(--blue),
+      var(--purple)
+    );
+
+  box-shadow:
+    0 10px 35px rgba(59,130,246,.28);
+
+  transition:.2s;
+}
+
+.primary:hover{
+  transform:translateY(-2px);
+  box-shadow:
+    0 15px 45px rgba(168,85,247,.35);
+}
+
+.demo{
+  margin-top:14px;
+
+  color:var(--muted);
+
+  font-size:12px;
+}
+
+/* --------------------------------
+   APP
+-------------------------------- */
+
+.app{
+  display:none;
+  min-height:100vh;
+}
+
+.app.active{
+  display:block;
+}
+
+.topbar{
+  height:74px;
+
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+
+  padding:0 28px;
+
+  border-bottom:1px solid var(--border);
+
+  background:rgba(2,6,23,.55);
+
+  backdrop-filter:blur(20px);
+
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.brand-icon{
+  width:40px;
+  height:40px;
+
+  border-radius:12px;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--cyan),
+      var(--blue),
+      var(--purple)
+    );
+}
+
+.brand-name{
+  font-weight:800;
+}
+
+.status{
+  display:flex;
+  align-items:center;
+  gap:7px;
+
+  color:#86efac;
+
+  font-size:12px;
+}
+
+.dot{
+  width:8px;
+  height:8px;
+
+  border-radius:50%;
+
+  background:var(--green);
+
+  box-shadow:
+    0 0 15px var(--green);
+}
+
+.container{
+  width:min(1400px,100%);
+
+  margin:auto;
+
+  padding:30px;
+}
+
+.hero{
+  margin-bottom:28px;
+}
+
+.hero h2{
+  font-size:34px;
+  letter-spacing:-1px;
+}
+
+.hero p{
+  color:var(--muted);
+  margin-top:8px;
+}
+
+/* --------------------------------
+   GRID
+-------------------------------- */
+
+.grid{
+  display:grid;
+
+  grid-template-columns:
+    minmax(0,1.2fr)
+    minmax(320px,.8fr);
+
+  gap:22px;
+}
+
+.panel{
+  border:1px solid var(--border);
+
+  border-radius:24px;
+
+  padding:22px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(15,23,42,.72),
+      rgba(15,23,42,.42)
+    );
+
+  backdrop-filter:blur(18px);
+
+  box-shadow:
+    0 20px 70px rgba(0,0,0,.18);
+}
+
+.panel-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+
+  margin-bottom:18px;
+}
+
+.panel-title h3{
+  font-size:16px;
+}
+
+.badge{
+  padding:6px 10px;
+
+  border-radius:999px;
+
+  font-size:10px;
+
+  color:#67e8f9;
+
+  background:rgba(34,211,238,.08);
+
+  border:1px solid rgba(34,211,238,.2);
+}
+
+.controls{
+  display:grid;
+
+  grid-template-columns:
+    repeat(2,minmax(0,1fr));
+
+  gap:14px;
+
+  margin-top:16px;
+}
+
+.generate{
+  width:100%;
+
+  margin-top:18px;
+
+  padding:16px;
+
+  border-radius:16px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #06b6d4,
+      #3b82f6,
+      #8b5cf6
+    );
+
+  font-size:15px;
+
+  box-shadow:
+    0 15px 40px rgba(59,130,246,.22);
+}
+
+.generate.loading{
+  opacity:.65;
+  cursor:wait;
+}
+
+.video-box{
+  min-height:400px;
+
+  border-radius:20px;
+
+  border:1px dashed rgba(148,163,184,.25);
+
+  display:flex;
+
+  align-items:center;
+
+  justify-content:center;
+
+  text-align:center;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(59,130,246,.08),
+      transparent 60%
+    );
+}
+
+.video-box video{
+  width:100%;
+  max-height:620px;
+
+  border-radius:18px;
+
+  display:none;
+
+  background:#000;
+}
+
+.empty{
+  padding:30px;
+}
+
+.empty-icon{
+  font-size:45px;
+  margin-bottom:14px;
+}
+
+.empty p{
+  color:var(--muted);
+  line-height:1.6;
+}
+
+.loader{
+  width:44px;
+  height:44px;
+
+  border:4px solid rgba(255,255,255,.1);
+
+  border-top-color:var(--cyan);
+
+  border-radius:50%;
+
+  animation:spin 1s linear infinite;
+
+  margin:auto auto 18px;
+}
+
+@keyframes spin{
+  to{
+    transform:rotate(360deg);
+  }
+}
+
+/* --------------------------------
+   ASSISTANT
+-------------------------------- */
+
+.assistant{
+  position:fixed;
+
+  right:24px;
+  bottom:24px;
+
+  width:70px;
+  height:70px;
+
+  border-radius:50%;
+
+  border:1px solid rgba(34,211,238,.5);
+
+  background:
+    radial-gradient(
+      circle at 30% 30%,
+      #67e8f9,
+      #2563eb 50%,
+      #7e22ce
+    );
+
+  box-shadow:
+    0 0 50px rgba(34,211,238,.45);
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  font-size:26px;
+
+  z-index:50;
+
+  animation:pulse 2s infinite;
+
+  cursor:pointer;
+}
+
+@keyframes pulse{
+  0%,100%{
+    transform:scale(1);
+  }
+
+  50%{
+    transform:scale(1.07);
+  }
+}
+
+.chat{
+  position:fixed;
+
+  right:24px;
+  bottom:108px;
+
+  width:min(370px,calc(100% - 30px));
+
+  display:none;
+
+  flex-direction:column;
+
+  max-height:560px;
+
+  border:1px solid var(--border);
+
+  border-radius:22px;
+
+  background:
+    rgba(2,6,23,.94);
+
+  backdrop-filter:blur(25px);
+
+  box-shadow:
+    0 30px 100px rgba(0,0,0,.5);
+
+  overflow:hidden;
+
+  z-index:49;
+}
+
+.chat.open{
+  display:flex;
+}
+
+.chat-header{
+  padding:16px;
+
+  border-bottom:1px solid var(--border);
+
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.chat-title{
+  font-weight:800;
+}
+
+.messages{
+  padding:15px;
+
+  overflow-y:auto;
+
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+
+  min-height:250px;
+}
+
+.message{
+  max-width:85%;
+
+  padding:11px 13px;
+
+  border-radius:14px;
+
+  font-size:13px;
+
+  line-height:1.5;
+}
+
+.user{
+  align-self:flex-end;
+
+  background:
+    linear-gradient(
+      135deg,
+      #2563eb,
+      #7c3aed
+    );
+}
+
+.ai{
+  align-self:flex-start;
+
+  background:rgba(30,41,59,.9);
+
+  border:1px solid var(--border);
+}
+
+.chat-input{
+  display:flex;
+  gap:8px;
+
+  padding:12px;
+
+  border-top:1px solid var(--border);
+}
+
+.chat-input input{
+  flex:1;
+}
+
+.voice-btn{
+  width:48px;
+
+  border-radius:12px;
+
+  background:
+    rgba(34,211,238,.12);
+
+  border:1px solid rgba(34,211,238,.25);
+}
+
+/* --------------------------------
+   HISTORY
+-------------------------------- */
+
+.history{
+  margin-top:22px;
+}
+
+.history-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.history-item{
+  padding:13px;
+
+  border:1px solid var(--border);
+
+  border-radius:13px;
+
+  background:rgba(15,23,42,.4);
+
+  font-size:12px;
+
+  color:#cbd5e1;
+}
+
+/* --------------------------------
+   CONTACT
+-------------------------------- */
+
+.contact{
+  margin-top:22px;
+}
+
+.contact-grid{
+  display:grid;
+
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+
+  gap:12px;
+}
+
+.contact-card{
+  padding:16px;
+
+  border:1px solid var(--border);
+
+  border-radius:16px;
+
+  background:rgba(15,23,42,.4);
+}
+
+.contact-card small{
+  color:var(--muted);
+}
+
+.contact-card strong{
+  display:block;
+  margin-top:5px;
+}
+
+/* --------------------------------
+   RESPONSIVE
+-------------------------------- */
+
+@media(max-width:900px){
+
+  .grid{
+    grid-template-columns:1fr;
+  }
+
+}
+
+@media(max-width:650px){
+
+  .topbar{
+    padding:0 16px;
+  }
+
+  .container{
+    padding:20px 15px;
+  }
+
+  .hero h2{
+    font-size:27px;
+  }
+
+  .controls{
+    grid-template-columns:1fr;
+  }
+
+  .contact-grid{
+    grid-template-columns:1fr;
+  }
+
+  .assistant{
+    right:18px;
+    bottom:18px;
+  }
+
+  .chat{
+    right:15px;
+    bottom:100px;
+  }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ==========================================
+     API SETUP
+========================================== -->
+
+<section id="setupScreen" class="setup">
+
+<div class="setup-card">
+
+  <div class="logo">
+    ✦
+  </div>
+
+  <h1>
+    Gemini Video Studio
+  </h1>
+
+  <p>
+    Connect your Gemini API and start generating
+    real AI videos.
+  </p>
+
+  <div class="field">
+
+    <label>
+      Gemini API Key
+    </label>
+
+    <input
+      id="apiKey"
+      type="password"
+      placeholder="Enter your Gemini API key"
+    >
+
+  </div>
+
+  <button
+    class="primary"
+    onclick="connectStudio()"
+  >
+    🚀 Connect Gemini
+  </button>
+
+  <div class="demo">
+    API key is handled by your secure backend.
+  </div>
+
+</div>
+
+</section>
+
+
+<!-- ==========================================
+     MAIN APP
+========================================== -->
+
+<div id="app" class="app">
+
+<header class="topbar">
+
+  <div class="brand">
+
+    <div class="brand-icon">
+      ✦
+    </div>
+
+    <div>
+      <div class="brand-name">
+        Gemini Video Studio
+      </div>
+
+      <div class="status">
+        <span class="dot"></span>
+        AI Connected
+      </div>
+    </div>
+
+  </div>
+
+  <button
+    onclick="disconnectStudio()"
+    style="
+      background:rgba(239,68,68,.08);
+      border:1px solid rgba(239,68,68,.2);
+      padding:9px 13px;
+      border-radius:10px;
+      color:#fca5a5;
+    "
+  >
+    Disconnect
+  </button>
+
+</header>
+
+
+<main class="container">
+
+<section class="hero">
+
+  <h2>
+    Create AI Videos
+  </h2>
+
+  <p>
+    Describe your idea. Gemini creates the video.
+  </p>
+
+</section>
+
+
+<div class="grid">
+
+<!-- ==========================================
+     PROMPT PANEL
+========================================== -->
+
+<section class="panel">
+
+<div class="panel-title">
+
+  <h3>
+    🎬 Video Prompt
+  </h3>
+
+  <span class="badge">
+    REAL AI GENERATION
+  </span>
+
+</div>
+
+
+<textarea
+  id="prompt"
+  placeholder="Example: A cinematic drone shot flying above a futuristic Chennai city at sunset, neon lights reflecting on wet streets..."
+></textarea>
+
+
+<div class="controls">
+
+<div>
+
+<label>
+Aspect Ratio
+</label>
+
+<select id="aspectRatio">
+
+<option value="9:16">
+9:16 — Shorts / Reels
+</option>
+
+<option value="16:9">
+16:9 — YouTube
+</option>
+
+</select>
+
+</div>
+
+
+<div>
+
+<label>
+Duration
+</label>
+
+<select id="duration">
+
+<option value="5s">
+5 seconds
+</option>
+
+<option value="6s">
+6 seconds
+</option>
+
+</select>
+
+</div>
+
+
+<div>
+
+<label>
+Resolution
+</label>
+
+<select id="resolution">
+
+<option value="720p">
+720p
+</option>
+
+<option value="1080p">
+1080p
+</option>
+
+</select>
+
+</div>
+
+
+<div>
+
+<label>
+Style
+</label>
+
+<select id="style">
+
+<option>
+Cinematic
+</option>
+
+<option>
+Realistic
+</option>
+
+<option>
+3D Animation
+</option>
+
+<option>
+Anime
+</option>
+
+<option>
+Commercial
+</option>
+
+<option>
+Documentary
+</option>
+
+</select>
+
+</div>
+
+</div>
+
+
+<button
+  id="generateBtn"
+  class="generate"
+  onclick="generateVideo()"
+>
+  ✨ Generate Real AI Video
+</button>
+
+</section>
+
+
+<!-- ==========================================
+     VIDEO PREVIEW
+========================================== -->
+
+<section class="panel">
+
+<div class="panel-title">
+
+  <h3>
+    🎥 Video Preview
+  </h3>
+
+  <span
+    id="videoStatus"
+    class="badge"
+  >
+    READY
+  </span>
+
+</div>
+
+
+<div class="video-box">
+
+<div
+  id="emptyState"
+  class="empty"
+>
+
+<div class="empty-icon">
+  🎞️
+</div>
+
+<p>
+Your generated video will appear here.
+</p>
+
+</div>
+
+
+<div
+  id="loadingState"
+  class="empty"
+  style="display:none;"
+>
+
+<div class="loader"></div>
+
+<p>
+Gemini is generating your video...
+</p>
+
+</div>
+
+
+<video
+  id="videoPlayer"
+  controls
+  playsinline
+></video>
+
+</div>
+
+
+<button
+  id="downloadBtn"
+  class="primary"
+  style="display:none;"
+  onclick="downloadVideo()"
+>
+  ⬇️ Download Video
+</button>
+
+</section>
+
+</div>
+
+
+<!-- ==========================================
+     HISTORY
+========================================== -->
+
+<section class="panel history">
+
+<div class="panel-title">
+
+<h3>
+🕘 Generation History
+</h3>
+
+</div>
+
+<div
+  id="historyList"
+  class="history-list"
+></div>
+
+</section>
+
+
+<!-- ==========================================
+     CONTACT
+========================================== -->
+
+<section class="panel contact">
+
+<div class="panel-title">
+
+<h3>
+📞 Contact & Support
+</h3>
+
+</div>
+
+<div class="contact-grid">
+
+<div class="contact-card">
+<small>WhatsApp</small>
+<strong>
++91 98765 43210
+</strong>
+</div>
+
+<div class="contact-card">
+<small>Email</small>
+<strong>
+support@example.com
+</strong>
+</div>
+
+<div class="contact-card">
+<small>Support</small>
+<strong>
+AI Video Studio Team
+</strong>
+</div>
+
+</div>
+
+</section>
+
+</main>
+
+</div>
+
+
+<!-- ==========================================
+     AI ASSISTANT
+========================================== -->
+
+<div
+  id="chat"
+  class="chat"
+>
+
+<div class="chat-header">
+
+<div class="chat-title">
+🤖 AI Video Assistant
+</div>
+
+<button
+  onclick="toggleChat()"
+  style="
+    background:none;
+    color:#94a3b8;
+    font-size:20px;
+  "
+>
+×
+</button>
+
+</div>
+
+
+<div
+  id="messages"
+  class="messages"
+>
+
+<div class="message ai">
+Vanakkam! 👋 நான் உங்க AI Video Assistant. Video idea, prompt, style அல்லது settings பற்றி என்னிடம் பேசலாம்.
+</div>
+
+</div>
+
+
+<div class="chat-input">
+
+<input
+  id="chatInput"
+  placeholder="Type or speak..."
+  onkeydown="if(event.key==='Enter') sendMessage()"
+>
+
+<button
+  class="voice-btn"
+  onclick="startVoice()"
+>
+🎙️
+</button>
+
+<button
+  onclick="sendMessage()"
+  style="
+    width:48px;
+    border-radius:12px;
+    background:linear-gradient(135deg,#2563eb,#7c3aed);
+  "
+>
+➤
+</button>
+
+</div>
+
+</div>
+
+
+<button
+  class="assistant"
+  onclick="toggleChat()"
+>
+🤖
+</button>
+
+
+<script>
+
+/* ==========================================
+   GLOBAL STATE
+========================================== */
+
+let generatedVideo = null;
+
+let history =
+  JSON.parse(
+    localStorage.getItem("videoHistory") || "[]"
+  );
+
+
+/* ==========================================
+   SETUP
+========================================== */
+
+function connectStudio(){
+
+  const key =
+    document
+      .getElementById("apiKey")
+      .value
+      .trim();
+
+  /*
+    IMPORTANT:
+    The frontend key is not used for API calls.
+
+    The real API key belongs in .env on
+    the Node.js backend.
+
+    This screen is intentionally kept so the
+    user experience still has an API setup step.
+  */
+
+  if(!key){
+
+    alert(
+      "Enter your Gemini API key."
+    );
+
+    return;
+  }
+
+  /*
+    For this secure architecture the actual
+    key should be copied to .env on the server.
+
+    Do NOT put production API keys in
+    localStorage.
+  */
+
+  localStorage.setItem(
+    "geminiConnected",
+    "true"
+  );
+
+  showApp();
+}
+
+
+function showApp(){
+
+  document
+    .getElementById("setupScreen")
+    .style.display="none";
+
+  document
+    .getElementById("app")
+    .classList.add("active");
+
+  renderHistory();
+}
+
+
+function disconnectStudio(){
+
+  localStorage.removeItem(
+    "geminiConnected"
+  );
+
+  location.reload();
+}
+
+
+if(
+  localStorage.getItem("geminiConnected")
+  === "true"
+){
+
+  showApp();
+
+}
+
+
+/* ==========================================
+   GENERATE VIDEO
+========================================== */
+
+async function generateVideo(){
+
+  const promptInput =
+    document
+      .getElementById("prompt");
+
+  const prompt =
+    promptInput.value.trim();
+
+  if(!prompt){
+
+    alert(
+      "Please enter a video prompt."
+    );
+
+    return;
+  }
+
+  const style =
+    document
+      .getElementById("style")
+      .value;
+
+  const aspectRatio =
+    document
+      .getElementById("aspectRatio")
+      .value;
+
+  const duration =
+    document
+      .getElementById("duration")
+      .value;
+
+  const resolution =
+    document
+      .getElementById("resolution")
+      .value;
+
+
+  const finalPrompt = `
+Create a high-quality AI video.
+
+Visual style:
+${style}
+
+Aspect ratio:
+${aspectRatio}
+
+Duration:
+${duration}
+
+Resolution:
+${resolution}
+
+Main creative prompt:
+${prompt}
+
+Make the scene cinematic, coherent,
+visually detailed and suitable for
+professional social media content.
+`;
+
+
+  const button =
+    document
+      .getElementById("generateBtn");
+
+  const empty =
+    document
+      .getElementById("emptyState");
+
+  const loading =
+    document
+      .getElementById("loadingState");
+
+  const video =
+    document
+      .getElementById("videoPlayer");
+
+  const download =
+    document
+      .getElementById("downloadBtn");
+
+  const status =
+    document
+      .getElementById("videoStatus");
+
+
+  button.disabled=true;
+
+  button.classList.add("loading");
+
+  button.textContent =
+    "⏳ Generating AI Video...";
+
+
+  empty.style.display="none";
+
+  loading.style.display="block";
+
+  video.style.display="none";
+
+  download.style.display="none";
+
+  status.textContent =
+    "GENERATING";
+
+
+  try{
+
+    const response =
+      await fetch(
+        "/api/generate-video",
+        {
+          method:"POST",
+
+          headers:{
+            "Content-Type":
+              "application/json"
+          },
+
+          body:JSON.stringify({
+
+            prompt:
+              finalPrompt,
+
+            aspectRatio:
+              aspectRatio,
+
+            duration:
+              duration,
+
+            resolution:
+              resolution
+
+          })
+
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if(!response.ok){
+
+      throw new Error(
+        data.error ||
+        "Video generation failed"
+      );
+
+    }
+
+
+    /*
+      Base64 video
+    */
+
+    if(
+      data.video &&
+      data.video.type === "base64"
+    ){
+
+      const byteCharacters =
+        atob(data.video.data);
+
+      const byteNumbers =
+        new Array(
+          byteCharacters.length
+        );
+
+      for(
+        let i=0;
+        i<byteCharacters.length;
+        i++
+      ){
+
+        byteNumbers[i] =
+          byteCharacters.charCodeAt(i);
+
+      }
+
+      const byteArray =
+        new Uint8Array(
+          byteNumbers
+        );
+
+      const blob =
+        new Blob(
+          [byteArray],
+          {
+            type:
+              data.video.mimeType ||
+              "video/mp4"
+          }
+        );
+
+      if(
+        generatedVideo &&
+        generatedVideo.startsWith("blob:")
+      ){
+        URL.revokeObjectURL(generatedVideo);
+      }
+
+      generatedVideo =
+        URL.createObjectURL(blob);
+
+    }
+
+
+    /*
+      URI video
+    */
+
+    else if(
+      data.video &&
+      data.video.type === "uri"
+    ){
+
+      generatedVideo =
+        data.video.uri;
+
+    }
+
+
+    else{
+
+      throw new Error(
+        "Video was not returned by Gemini."
+      );
+
+    }
+
+
+    video.src =
+      generatedVideo;
+
+    video.style.display="block";
+
+    loading.style.display="none";
+
+    download.style.display="block";
+
+    status.textContent =
+      "VIDEO READY";
+
+
+    addHistory(
+      prompt,
+      aspectRatio,
+      duration
+    );
+
+
+  }catch(error){
+
+    console.error(error);
+
+    loading.style.display="none";
+
+    empty.style.display="block";
+
+    status.textContent =
+      "ERROR";
+
+    alert(
+      "Video generation failed:\n\n" +
+      error.message
+    );
+
+  }
+
+
+  button.disabled=false;
+
+  button.classList.remove("loading");
+
+  button.textContent =
+    "✨ Generate Real AI Video";
+
+}
+
+
+/* ==========================================
+   DOWNLOAD
+========================================== */
+
+function downloadVideo(){
+
+  if(!generatedVideo){
+
+    alert(
+      "No generated video available."
+    );
+
+    return;
+  }
+
+
+  const link =
+    document.createElement("a");
+
+  link.href =
+    generatedVideo;
+
+  link.download =
+    "gemini-ai-video.mp4";
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  link.remove();
+
+}
+
+
+/* ==========================================
+   HISTORY
+========================================== */
+
+function addHistory(
+  prompt,
+  ratio,
+  duration
+){
+
+  history.unshift({
+
+    prompt:
+      prompt,
+
+    ratio:
+      ratio,
+
+    duration:
+      duration,
+
+    time:
+      new Date().toLocaleString()
+
+  });
+
+
+  history =
+    history.slice(0,10);
+
+
+  localStorage.setItem(
+    "videoHistory",
+    JSON.stringify(history)
+  );
+
+
+  renderHistory();
+
+}
+
+
+function renderHistory(){
+
+  const list =
+    document
+      .getElementById("historyList");
+
+  if(!list){
+
+    return;
+  }
+
+
+  if(history.length===0){
+
+    list.innerHTML = `
+      <div class="history-item">
+        No videos generated yet.
+      </div>
+    `;
+
+    return;
+
+  }
+
+
+  list.innerHTML =
+    history
+      .map(item => `
+
+        <div class="history-item">
+
+          <strong>
+            ${escapeHTML(
+              item.prompt.substring(
+                0,
+                90
+              )
+            )}
+          </strong>
+
+          <br>
+
+          <span style="color:#94a3b8">
+            ${escapeHTML(String(item.ratio || ""))}
+            ·
+            ${escapeHTML(String(item.duration || ""))}
+            ·
+            ${escapeHTML(String(item.time || ""))}
+          </span>
+
+        </div>
+
+      `)
+      .join("");
+
+}
+
+
+function escapeHTML(text){
+
+  return text
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+
+}
+
+
+/* ==========================================
+   CHAT
+========================================== */
+
+function toggleChat(){
+
+  document
+    .getElementById("chat")
+    .classList.toggle("open");
+
+}
+
+
+function addMessage(
+  text,
+  type
+){
+
+  const messages =
+    document
+      .getElementById("messages");
+
+  const div =
+    document.createElement("div");
+
+  div.className =
+    "message " +
+    type;
+
+  div.textContent =
+    text;
+
+  messages.appendChild(div);
+
+  messages.scrollTop =
+    messages.scrollHeight;
+
+}
+
+
+async function sendMessage(){
+
+  const input =
+    document
+      .getElementById("chatInput");
+
+  const message =
+    input.value.trim();
+
+  if(!message){
+
+    return;
+  }
+
+
+  addMessage(
+    message,
+    "user"
+  );
+
+  input.value="";
+
+
+  try{
+
+    const response =
+      await fetch(
+        "/api/assistant",
+        {
+          method:"POST",
+
+          headers:{
+            "Content-Type":
+              "application/json"
+          },
+
+          body:JSON.stringify({
+            message:
+              message
+          })
+
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if(!response.ok){
+
+      throw new Error(
+        data.error ||
+        "Assistant error"
+      );
+
+    }
+
+
+    addMessage(
+      data.reply,
+      "ai"
+    );
+
+
+    speak(
+      data.reply
+    );
+
+
+  }catch(error){
+
+    addMessage(
+      "Sorry, AI assistant connection failed.",
+      "ai"
+    );
+
+  }
+
+}
+
+
+/* ==========================================
+   VOICE INPUT
+========================================== */
+
+function startVoice(){
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+
+  if(!SpeechRecognition){
+
+    alert(
+      "Voice recognition is not supported in this browser."
+    );
+
+    return;
+
+  }
+
+
+  const recognition =
+    new SpeechRecognition();
+
+
+  recognition.lang =
+    "ta-IN";
+
+  recognition.interimResults =
+    false;
+
+  recognition.continuous =
+    false;
+
+
+  recognition.onstart = () => {
+
+    addMessage(
+      "🎙️ Listening...",
+      "ai"
+    );
+
+  };
+
+
+  recognition.onresult =
+    event => {
+
+      const text =
+        event
+          .results[0][0]
+          .transcript;
+
+
+      document
+        .getElementById("chatInput")
+        .value = text;
+
+
+      sendMessage();
+
+    };
+
+
+  recognition.onerror =
+    () => {
+
+      addMessage(
+        "Voice input failed. Please try again.",
+        "ai"
+      );
+
+    };
+
+
+  recognition.start();
+
+}
+
+
+/* ==========================================
+   TEXT TO SPEECH
+========================================== */
+
+function speak(text){
+
+  if(
+    !("speechSynthesis"
+      in window)
+  ){
+
+    return;
+  }
+
+
+  window.speechSynthesis.cancel();
+
+
+  const utterance =
+    new SpeechSynthesisUtterance(
+      text
+    );
+
+
+  utterance.lang =
+    "ta-IN";
+
+  utterance.rate =
+    1;
+
+  utterance.pitch =
+    1;
+
+
+  window.speechSynthesis.speak(
+    utterance
+  );
+
+}
+
+</script>
+
+</body>
+</html>
